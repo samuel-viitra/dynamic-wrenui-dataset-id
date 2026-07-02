@@ -35,6 +35,7 @@ export interface AsyncAskRequest {
   sampleSize?: number;
   language?: string;
   threadId?: string;
+  datasetId?: string;
 }
 
 export interface BaseEvent {

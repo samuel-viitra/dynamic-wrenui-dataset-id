@@ -13,6 +13,7 @@ import {
   isAskResultFinished,
   validateAskResult,
   transformHistoryInput,
+  overrideProjectDatasetId,
 } from '@/apollo/server/utils/apiUtils';
 import { DataSourceName } from '@server/types';
 
@@ -33,6 +34,7 @@ interface GenerateSqlRequest {
   threadId?: string;
   language?: string;
   returnSqlDialect?: boolean;
+  datasetId?: string;
 }
 
 export default async function handler(
@@ -44,12 +46,16 @@ export default async function handler(
     threadId,
     language,
     returnSqlDialect = false,
+    datasetId,
   } = req.body as GenerateSqlRequest;
   const startTime = Date.now();
   let project;
 
   try {
-    project = await projectService.getCurrentProject();
+    project = overrideProjectDatasetId(
+      await projectService.getCurrentProject(),
+      datasetId,
+    );
 
     // Only allow POST method
     if (req.method !== 'POST') {

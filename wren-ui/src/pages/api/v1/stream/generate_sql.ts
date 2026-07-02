@@ -9,6 +9,7 @@ import {
   isAskResultFinished,
   transformHistoryInput,
   validateAskResult,
+  overrideProjectDatasetId,
 } from '@/apollo/server/utils/apiUtils';
 import {
   AskResult,
@@ -36,12 +37,15 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
 ) {
-  const { question, language, threadId } = req.body as AsyncAskRequest;
+  const { question, language, threadId, datasetId } = req.body as AsyncAskRequest;
   const startTime = Date.now();
   let project;
 
   try {
-    project = await projectService.getCurrentProject();
+    project = overrideProjectDatasetId(
+      await projectService.getCurrentProject(),
+      datasetId,
+    );
 
     // Only allow POST method
     if (req.method !== 'POST') {

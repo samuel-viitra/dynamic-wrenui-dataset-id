@@ -9,6 +9,7 @@ import {
   ApiError,
   respondWith,
   handleApiError,
+  overrideProjectDatasetId,
 } from '@/apollo/server/utils/apiUtils';
 import { transformToObjects } from '@server/utils/dataUtils';
 
@@ -36,13 +37,14 @@ interface RunSqlRequest {
   sql: string;
   threadId?: string;
   limit?: number;
+  datasetId?: string;
 }
 
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
 ) {
-  const { sql, threadId, limit = 1000 } = req.body as RunSqlRequest;
+  const { sql, threadId, limit = 1000, datasetId } = req.body as RunSqlRequest;
   const startTime = Date.now();
   let project;
 
@@ -57,7 +59,10 @@ export default async function handler(
       throw new ApiError('SQL is required', 400);
     }
 
-    project = await projectService.getCurrentProject();
+    project = overrideProjectDatasetId(
+      await projectService.getCurrentProject(),
+      datasetId,
+    );
 
     const deployment = await deployService.getLastDeployment(project.id);
 

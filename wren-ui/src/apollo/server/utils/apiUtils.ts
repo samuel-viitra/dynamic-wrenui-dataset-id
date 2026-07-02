@@ -11,6 +11,8 @@ import {
   TextBasedAnswerResult,
   TextBasedAnswerStatus,
 } from '@/apollo/server/models/adaptor';
+import { Project, BIG_QUERY_CONNECTION_INFO } from '@server/repositories';
+import { DataSourceName } from '@server/types';
 
 const { apiHistoryRepository } = components;
 
@@ -53,7 +55,7 @@ export const validateAskResult = (
   if (result.type === AskResultType.MISLEADING_QUERY) {
     throw new ApiError(
       result.intentReasoning ||
-        Errors.errorMessages[Errors.GeneralErrorCodes.NON_SQL_QUERY],
+      Errors.errorMessages[Errors.GeneralErrorCodes.NON_SQL_QUERY],
       400,
       Errors.GeneralErrorCodes.NON_SQL_QUERY,
     );
@@ -63,7 +65,7 @@ export const validateAskResult = (
   if (result.type === AskResultType.GENERAL) {
     throw new ApiError(
       result.intentReasoning ||
-        Errors.errorMessages[Errors.GeneralErrorCodes.NON_SQL_QUERY],
+      Errors.errorMessages[Errors.GeneralErrorCodes.NON_SQL_QUERY],
       400,
       Errors.GeneralErrorCodes.NON_SQL_QUERY,
       { explanationQueryId: taskQueryId },
@@ -308,4 +310,34 @@ export const handleApiError = async ({
     threadId,
     headers,
   });
+};
+
+/**
+ * Override the datasetId in the project's connectionInfo for BigQuery projects.
+ * This allows dynamically targeting a different BigQuery dataset per request
+ * without modifying the stored project configuration.
+ * @param project The current project
+ * @param datasetId Optional dataset ID override
+ * @returns The project with overridden datasetId, or the original project if no override
+ */
+export const overrideProjectDatasetId = (
+  project: Project,
+  datasetId?: string,
+): Project => {
+  if (!datasetId) return project;
+
+  if (project.type !== DataSourceName.BIG_QUERY) {
+    throw new ApiError(
+      'datasetId override is only supported for BigQuery projects',
+      400,
+    );
+  }
+
+  return {
+    ...project,
+    connectionInfo: {
+      ...(project.connectionInfo as BIG_QUERY_CONNECTION_INFO),
+      datasetId,
+    },
+  };
 };
